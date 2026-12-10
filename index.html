@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OlivIA — Inteligência em Investimentos & Mesa Day-Trade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #34d399 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .pulse-dot {
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Banner de Alerta Global -->
+  <div id="alertBanner" class="hidden fixed top-4 right-4 z-50 max-w-sm bg-slate-900 border-2 border-emerald-400 text-slate-100 px-4 py-3 rounded-xl shadow-2xl transition-all">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p id="alertBannerTitle" class="text-xs font-bold uppercase tracking-wider text-emerald-400">Alerta de Preço OlivIA</p>
+        <p id="alertBannerMsg" class="text-sm mt-1 text-slate-200"></p>
+      </div>
+      <button onclick="document.getElementById('alertBanner').classList.add('hidden')" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">
+          O
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight text-white">Oliv<span class="gradient-text">IA</span></span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">B3 & Macro</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Assistente de Alocação Estratégica & Mesa Day-Trade</p>
+        </div>
+      </div>
+
+      <!-- Navegação em Abas -->
+      <nav class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <button id="tabBtnInvest" onclick="switchTab('invest')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow">
+          📊 OlivIA Investimentos
+        </button>
+        <button id="tabBtnTrade" onclick="switchTab('trade')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white">
+          ⚡ Mesa Day-Trade Ao Vivo
+        </button>
+      </nav>
+
+      <!-- Status e Botão Worker -->
+      <div class="flex items-center gap-2">
+        <div id="workerStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <span id="workerStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+          <span id="workerStatusText" class="text-slate-300 font-medium">Worker Conectado</span>
+        </div>
+        <button onclick="openWorkerModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+          ⚙️ Worker
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ========================================================= -->
+    <!-- ABA 1: OLIVIA INVESTIMENTOS & ALOCAÇÃO ESTRATÉGICA         -->
+    <!-- ========================================================= -->
+    <section id="viewInvest" class="space-y-6">
+      <!-- Banner Introdutório -->
+      <div class="glass-card rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Diagnóstico & Carteira Inteligente</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Construa sua alocação com clareza e gestão de risco</h1>
+          <p class="text-sm text-slate-400 mt-1 max-w-2xl">Responda ao diagnóstico rápido abaixo para gerar uma sugestão educativa de carteira diversificada e converse com a OlivIA para tirar dúvidas sobre ativos, dividendos e renda fixa.</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button onclick="switchTab('trade')" class="px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-xs font-bold transition">
+            Ir para Mesa Day-Trade →
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Coluna Esquerda: Questionário de Perfil -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span>🧭</span> Perfil do Investidor
+          </h2>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">1. Objetivo principal</label>
+            <select id="invGoal" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="reserva">Construir reserva e proteger patrimônio</option>
+              <option value="dividendos" selected>Gerar renda passiva (Dividendos & FIIs)</option>
+              <option value="crescimento">Multiplicar capital no longo prazo</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">2. Horizonte de tempo</label>
+            <select id="invHorizon" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="curto">Até 1 ano (Curto prazo)</option>
+              <option value="medio">1 a 5 anos (Médio prazo)</option>
+              <option value="longo" selected>Acima de 5 anos (Longo prazo)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">3. Tolerância a oscilações da bolsa</label>
+            <select id="invRisk" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="conservador">Conservador (Prefiro estabilidade diária)</option>
+              <option value="moderado" selected>Moderado (Aceito oscilações por retorno maior)</option>
+              <option value="arrojado">Arrojado (Foco em ações, ETFs e oportunidade)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">4. Aporte mensal estimado (R$)</label>
+            <input id="invMonthly" type="number" value="500" min="50" step="50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <button onclick="generateAllocation()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 hover:opacity-95 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition">
+            Gerar Plano de Alocação
+          </button>
+
+          <!-- Resultado da Alocação -->
+          <div id="allocationResult" class="pt-3 border-t border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-400">Perfil Identificado:</span>
+              <span id="allocProfileBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Moderado — Renda & Valor</span>
+            </div>
+            <div id="allocBars" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Chat Consultivo OlivIA Investimentos -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col h-[560px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <h2 class="text-base font-bold text-white">💬 Consultoria Estratégica OlivIA</h2>
+              <p class="text-xs text-slate-400">Pergunte sobre ações pagadoras de dividendos, subscrições, FIIs ou renda fixa</p>
+            </div>
+            <button onclick="clearChat('invest')" class="text-xs text-slate-400 hover:text-white">Limpar</button>
+          </div>
+
+          <div id="investChatBox" class="flex-1 overflow-y-auto py-4 space-y-3 text-sm">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-slate-200 max-w-[90%]">
+              <span class="text-[11px] font-bold text-emerald-400 block mb-1">OlivIA</span>
+              Olá! Estou conectada ao seu Worker e pronta para analisar oportunidades de médio e longo prazo, eventos corporativos (como subscrições e dividendos) ou revisar sua divisão entre renda fixa e bolsa. O que você quer avaliar hoje?
+            </div>
+          </div>
+
+          <!-- Sugestões Rápidas -->
+          <div class="flex flex-wrap gap-1.5 pb-2.5">
+            <button onclick="quickPrompt('invest', 'Como avaliar se vale a pena exercer uma subscrição de ações?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition">Subscrição vale a pena?</button>
+            <button onclick="quickPrompt('invest', 'Monte uma carteira defensiva de dividendos na B3 com foco em bancos e energia.')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition">Carteira de Dividendos</button>
+            <button onclick="quickPrompt('invest', 'Como equilibrar Tesouro Selic, ações brasileiras e ETFs americanos?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition">Brasil vs Exterior</button>
+          </div>
+
+          <form onsubmit="handleChatSubmit(event, 'invest')" class="flex gap-2">
+            <input id="investInput" type="text" placeholder="Digite sua dúvida de investimentos..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 2: MESA DAY-TRADE AO VIVO + CARTEIRA + ALERTAS        -->
+    <!-- ========================================================= -->
+    <section id="viewTrade" class="hidden space-y-6">
+
+      <!-- Barra Superior de Controle do Ativo -->
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ativo no Gráfico</label>
+            <div class="flex items-center gap-1.5">
+              <input id="tickerInput" type="text" value="BBAS3" placeholder="Ex: PETR4" class="w-28 uppercase bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              <button onclick="selectTicker()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Carregar</button>
+            </div>
+          </div>
+
+          <!-- Atalhos de Tickers -->
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Acesso Rápido</span>
+            <div class="flex flex-wrap gap-1">
+              <button onclick="quickTicker('BBAS3')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">BBAS3</button>
+              <button onclick="quickTicker('PETR4')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">PETR4</button>
+              <button onclick="quickTicker('VALE3')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">VALE3</button>
+              <button onclick="quickTicker('ITUB4')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">ITUB4</button>
+              <button onclick="quickTicker('TAEE11')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">TAEE11</button>
+            </div>
+          </div>
+
+          <!-- Tempo Gráfico -->
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tempo Gráfico</span>
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+              <button onclick="setTimeframe('1')" id="tf-1" class="tf-btn px-2.5 py-1 rounded-lg font-bold bg-sky-500 text-slate-950">1m</button>
+              <button onclick="setTimeframe('5')" id="tf-5" class="tf-btn px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-white">5m</button>
+              <button onclick="setTimeframe('15')" id="tf-15" class="tf-btn px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-white">15m</button>
+              <button onclick="setTimeframe('D')" id="tf-D" class="tf-btn px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-white">1D</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões de Sincronização e Notificação -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="syncAllQuotes(true)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-400 transition">
+            🔄 Atualizar Agora
+          </button>
+          <button onclick="requestPushPermission()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sky-400 transition">
+            🔔 Ativar Push
+          </button>
+          <button onclick="simulateMarketTick()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-semibold text-amber-300 transition">
+            🧪 Simular Pregão
+          </button>
+        </div>
+      </div>
+
+      <!-- Métricas Intradiárias do Ativo Selecionado -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="glass-card rounded-xl p-3.5">
+          <span class="text-[11px] text-slate-400 block">Ativo / Último Preço</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="metricTicker" class="text-sm font-bold text-slate-300">BBAS3</span>
+            <span id="metricPrice" class="text-lg font-extrabold text-white">R$ --</span>
+          </div>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <span class="text-[11px] text-slate-400 block">Variação Dia</span>
+          <span id="metricChange" class="text-lg font-extrabold text-slate-200 mt-1 block">-- %</span>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <span class="text-[11px] text-slate-400 block">Máxima do Dia</span>
+          <span id="metricHigh" class="text-lg font-extrabold text-emerald-400 mt-1 block">R$ --</span>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <span class="text-[11px] text-slate-400 block">Mínima do Dia</span>
+          <span id="metricLow" class="text-lg font-extrabold text-rose-400 mt-1 block">R$ --</span>
+        </div>
+        <div class="glass-card rounded-xl p-3.5 col-span-2 sm:col-span-1">
+          <span class="text-[11px] text-slate-400 block">Última Sincronização</span>
+          <span id="metricUpdated" class="text-xs font-semibold text-sky-400 mt-2 block">Aguardando pregão...</span>
+        </div>
+      </div>
+
+      <!-- Gráfico TradingView + Chat Técnico -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Gráfico TradingView (7 colunas) -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-3 flex flex-col">
+          <div class="flex items-center justify-between px-2 pb-2">
+            <span class="text-xs font-bold text-slate-300">📈 Gráfico Avançado em Tempo Real (Velas, Volume & VWAP)</span>
+            <span class="text-[11px] text-slate-400">TradingView Widget</span>
+          </div>
+          <div id="tvChartContainer" class="w-full h-[460px] rounded-xl overflow-hidden bg-slate-950 border border-slate-800"></div>
+        </div>
+
+        <!-- Analista Técnico OlivIA (5 colunas) -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-4 flex flex-col h-[515px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <h2 class="text-sm font-bold text-white">🤖 Analista Técnico OlivIA (Contexto Ao Vivo)</h2>
+              <p class="text-[11px] text-slate-400">Lê automaticamente o preço, máxima, mínima e seu PM</p>
+            </div>
+            <button onclick="clearChat('trade')" class="text-xs text-slate-400 hover:text-white">Limpar</button>
+          </div>
+
+          <div id="tradeChatBox" class="flex-1 overflow-y-auto py-3 space-y-3 text-xs sm:text-sm">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 text-slate-200">
+              <span class="text-[11px] font-bold text-sky-400 block mb-1">OlivIA Mesa</span>
+              Selecione um ativo no gráfico e pergunte sobre pontos de suporte, resistência, gerenciamento de stop ou realização parcial. Eu envio automaticamente os dados reais do ativo junto com sua pergunta.
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pb-2">
+            <button onclick="quickPrompt('trade', 'Analise o momento atual deste ativo: vale segurar, comprar mais ou realizar lucro parcial?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">Comprar, segurar ou vender?</button>
+            <button onclick="quickPrompt('trade', 'Onde posicionar stop loss e alvo técnico com base na máxima e mínima de hoje?')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">Calcular Stop e Alvo</button>
+          </div>
+
+          <form onsubmit="handleChatSubmit(event, 'trade')" class="flex gap-2">
+            <input id="tradeInput" type="text" placeholder="Pergunte sobre o ativo selecionado..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">Analisar</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Carteira Monitorada e Alertas -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">💼 Minha Carteira Monitorada & Alertas de Alta/Baixa</h2>
+            <p class="text-xs text-slate-400">Salva localmente no seu navegador. A OlivIA verifica os preços automaticamente a cada 60 segundos.</p>
+          </div>
+          <span class="text-[11px] text-slate-400">Sync automático: <strong class="text-emerald-400">Ativo (60s)</strong></span>
+        </div>
+
+        <!-- Formulário para Adicionar Ativo -->
+        <form onsubmit="addWatchlistItem(event)" class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <input id="wlTicker" type="text" required placeholder="Ticker (ex: PETR4)" class="uppercase bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <input id="wlQty" type="number" required min="1" step="1" placeholder="Qtd (ex: 100)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <input id="wlAvg" type="number" required min="0.01" step="0.01" placeholder="Preço Médio (R$)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <input id="wlTarget" type="number" required min="0.01" step="0.01" placeholder="Alvo Alta / Gain (R$)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <input id="wlStop" type="number" required min="0.01" step="0.01" placeholder="Alerta Queda / Stop (R$)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2 transition">+ Adicionar Ativo</button>
+        </form>
+
+        <!-- Tabela da Carteira -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                <th class="py-2.5 px-3">Ativo</th>
+                <th class="py-2.5 px-3">Qtd</th>
+                <th class="py-2.5 px-3">Preço Médio</th>
+                <th class="py-2.5 px-3">Cotação Atual</th>
+                <th class="py-2.5 px-3">Resultado</th>
+                <th class="py-2.5 px-3">Alvo Alta</th>
+                <th class="py-2.5 px-3">Alerta Baixa</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-[11px] text-slate-500">
+    OlivIA — Ferramenta educacional e de apoio analítico. Não constitui recomendação oficial de compra ou venda de valores mobiliários.
+  </footer>
+
+  <!-- Modal de Configuração do Cloudflare Worker -->
+  <div id="workerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">⚙️ Configurar Cloudflare Worker</h3>
+        <button onclick="closeWorkerModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">O sistema já vem pré-configurado com o seu Worker. Caso precise alterar a URL, cole abaixo sem barra no final.</p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">URL do Worker</label>
+        <input id="workerUrlInput" type="url" placeholder="https://olivia-proxy.lucas-neves0218.workers.dev" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="resetWorkerDefault()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs text-slate-300 hover:text-white">Restaurar Padrão</button>
+        <button onclick="saveWorkerUrl()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Salvar e Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TradingView Script Oficial -->
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+
+  <script>
+    // =========================================================
+    // 1. CONFIGURAÇÃO DO WORKER (JÁ CONECTADO À SUA URL)
+    // =========================================================
+    const DEFAULT_WORKER_URL = "https://olivia-proxy.lucas-neves0218.workers.dev";
+
+    function getWorkerUrl() {
+      const saved = localStorage.getItem("olivia_worker_url");
+      const url = (saved && saved.trim() ? saved.trim() : DEFAULT_WORKER_URL).replace(/\/+$/, "");
+      return url;
+    }
+
+    function updateWorkerBadge() {
+      const url = getWorkerUrl();
+      const badgeText = document.getElementById("workerStatusText");
+      const badgeDot = document.getElementById("workerStatusDot");
+      if (url) {
+        badgeText.textContent = "Worker Conectado (B3)";
+        badgeDot.className = "w-2 h-2 rounded-full bg-emerald-400 pulse-dot";
+      } else {
+        badgeText.textContent = "Modo Local";
+        badgeDot.className = "w-2 h-2 rounded-full bg-amber-400";
+      }
+    }
+
+    function openWorkerModal() {
+      document.getElementById("workerUrlInput").value = getWorkerUrl();
+      document.getElementById("workerModal").classList.remove("hidden");
+    }
+
+    function closeWorkerModal() {
+      document.getElementById("workerModal").classList.add("hidden");
+    }
+
+    function saveWorkerUrl() {
+      const val = document.getElementById("workerUrlInput").value.trim().replace(/\/+$/, "");
+      localStorage.setItem("olivia_worker_url", val || DEFAULT_WORKER_URL);
+      updateWorkerBadge();
+      closeWorkerModal();
+      syncAllQuotes(true);
+    }
+
+    function resetWorkerDefault() {
+      localStorage.removeItem("olivia_worker_url");
+      document.getElementById("workerUrlInput").value = DEFAULT_WORKER_URL;
+      updateWorkerBadge();
+      closeWorkerModal();
+      syncAllQuotes(true);
+    }
+
+    // =========================================================
+    // 2. NAVEGAÇÃO ENTRE ABAS
+    // =========================================================
+    let currentTab = "invest";
+    function switchTab(tab) {
+      currentTab = tab;
+      const viewInvest = document.getElementById("viewInvest");
+      const viewTrade = document.getElementById("viewTrade");
+      const btnInvest = document.getElementById("tabBtnInvest");
+      const btnTrade = document.getElementById("tabBtnTrade");
+
+      if (tab === "invest") {
+        viewInvest.classList.remove("hidden");
+        viewTrade.classList.add("hidden");
+        btnInvest.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-500 text-slate-950 shadow";
+        btnTrade.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white";
+      } else {
+        viewInvest.classList.add("hidden");
+        viewTrade.classList.remove("hidden");
+        btnTrade.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow";
+        btnInvest.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white";
+        renderTradingViewChart();
+        syncAllQuotes(false);
+      }
+    }
+
+    // =========================================================
+    // 3. DIAGNÓSTICO DE ALOCAÇÃO (ABA 1)
+    // =========================================================
+    function generateAllocation() {
+      const goal = document.getElementById("invGoal").value;
+      const horizon = document.getElementById("invHorizon").value;
+      const risk = document.getElementById("invRisk").value;
+      const monthly = parseFloat(document.getElementById("invMonthly").value) || 500;
+
+      let label = "Moderado — Renda & Valor";
+      let slices = [
+        { name: "Renda Fixa Pós-Fixada (Tesouro Selic / CDB 100%+)", pct: 40, color: "bg-emerald-500" },
+        { name: "Ações Pagadoras de Dividendos (Bancos / Energia)", pct: 30, color: "bg-sky-500" },
+        { name: "Fundos Imobiliários (Tijolo & Papel)", pct: 20, color: "bg-indigo-500" },
+        { name: "ETFs Globais / Dólar (S&P 500)", pct: 10, color: "bg-amber-400" }
+      ];
+
+      if (risk === "conservador" || horizon === "curto") {
+        label = "Conservador — Liquidez & Proteção";
+        slices = [
+          { name: "Tesouro Selic / CDB Liquidez Diária", pct: 70, color: "bg-emerald-500" },
+          { name: "Tesouro IPCA+ / Renda Fixa Inflação", pct: 20, color: "bg-sky-500" },
+          { name: "Ações Defensivas & FIIs", pct: 10, color: "bg-indigo-500" }
+        ];
+      } else if (risk === "arrojado" && horizon === "longo") {
+        label = "Arrojado — Crescimento & Acúmulo";
+        slices = [
+          { name: "Ações Brasil (Valor & Dividendos)", pct: 40, color: "bg-sky-500" },
+          { name: "ETFs Globais (VOO / IVVB11)", pct: 25, color: "bg-amber-400" },
+          { name: "Fundos Imobiliários", pct: 20, color: "bg-indigo-500" },
+          { name: "Caixa de Oportunidade (Tesouro Selic)", pct: 15, color: "bg-emerald-500" }
+        ];
+      }
+
+      document.getElementById("allocProfileBadge").textContent = label;
+      const container = document.getElementById("allocBars");
+      container.innerHTML = slices.map(s => {
+        const val = (monthly * (s.pct / 100)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        return `
+          <div>
+            <div class="flex justify-between text-slate-300 mb-1">
+              <span>${s.name}</span>
+              <span class="font-bold text-white">${s.pct}% (${val}/mês)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="${s.color} h-full rounded-full" style="width: ${s.pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================
+    // 4. GRÁFICO TRADINGVIEW MINUTO A MINUTO (ABA 2)
+    // =========================================================
+    let selectedTicker = "BBAS3";
+    let selectedTimeframe = "1";
+    let currentActiveQuote = null;
+
+    function formatTVSymbol(ticker) {
+      const clean = ticker.trim().toUpperCase();
+      if (clean.includes(":")) return clean;
+      if (clean.endsWith("USDT") || clean.endsWith("USD")) return `BINANCE:${clean}`;
+      return `BMFBOVESPA:${clean}`;
+    }
+
+    function renderTradingViewChart() {
+      const container = document.getElementById("tvChartContainer");
+      if (!container || typeof TradingView === "undefined") return;
+      container.innerHTML = "";
+      new TradingView.widget({
+        autosize: true,
+        symbol: formatTVSymbol(selectedTicker),
+        interval: selectedTimeframe,
+        timezone: "America/Sao_Paulo",
+        theme: "dark",
+        style: "1",
+        locale: "br",
+        toolbar_bg: "#090d16",
+        enable_publishing: false,
+        hide_side_toolbar: false,
+        allow_symbol_change: true,
+        studies: ["VWAP@tv-basicstudies", "RSI@tv-basicstudies"],
+        container_id: "tvChartContainer"
+      });
+    }
+
+    function selectTicker() {
+      const input = document.getElementById("tickerInput").value.trim().toUpperCase();
+      if (!input) return;
+      selectedTicker = input;
+      document.getElementById("metricTicker").textContent = selectedTicker;
+      renderTradingViewChart();
+      syncAllQuotes(true);
+    }
+
+    function quickTicker(ticker) {
+      document.getElementById("tickerInput").value = ticker;
+      selectTicker();
+    }
+
+    function setTimeframe(tf) {
+      selectedTimeframe = tf;
+      document.querySelectorAll(".tf-btn").forEach(btn => {
+        btn.className = "tf-btn px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-white";
+      });
+      const activeBtn = document.getElementById(`tf-${tf}`);
+      if (activeBtn) {
+        activeBtn.className = "tf-btn px-2.5 py-1 rounded-lg font-bold bg-sky-500 text-slate-950";
+      }
+      renderTradingViewChart();
+    }
+
+    // =========================================================
+    // 5. CARTEIRA MONITORADA, COTAÇÕES REAIS E ALERTAS
+    // =========================================================
+    const DEFAULT_WATCHLIST = [
+      { ticker: "BBAS3", qty: 50, avg: 14.70, target: 18.20, stop: 17.45, current: null, change: null, alerted: null },
+      { ticker: "PETR4", qty: 30, avg: 36.50, target: 40.00, stop: 34.80, current: null, change: null, alerted: null }
+    ];
+
+    function getWatchlist() {
+      try {
+        const raw = localStorage.getItem("olivia_watchlist");
+        return raw ? JSON.parse(raw) : DEFAULT_WATCHLIST;
+      } catch {
+        return DEFAULT_WATCHLIST;
+      }
+    }
+
+    function saveWatchlist(list) {
+      localStorage.setItem("olivia_watchlist", JSON.stringify(list));
+    }
+
+    function addWatchlistItem(e) {
+      e.preventDefault();
+      const ticker = document.getElementById("wlTicker").value.trim().toUpperCase();
+      const qty = parseFloat(document.getElementById("wlQty").value);
+      const avg = parseFloat(document.getElementById("wlAvg").value);
+      const target = parseFloat(document.getElementById("wlTarget").value);
+      const stop = parseFloat(document.getElementById("wlStop").value);
+
+      if (!ticker || isNaN(qty) || isNaN(avg)) return;
+      const list = getWatchlist();
+      list.push({ ticker, qty, avg, target, stop, current: null, change: null, alerted: null });
+      saveWatchlist(list);
+      e.target.reset();
+      renderWatchlist();
+      syncAllQuotes(true);
+    }
+
+    function removeWatchlistItem(index) {
+      const list = getWatchlist();
+      list.splice(index, 1);
+      saveWatchlist(list);
+      renderWatchlist();
+    }
+
+    function renderWatchlist() {
+      const list = getWatchlist();
+      const tbody = document.getElementById("watchlistBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-500">Nenhum ativo monitorado. Adicione acima para receber alertas.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((item, idx) => {
+        const curText = item.current ? `R$ ${item.current.toFixed(2)}` : "Carregando...";
+        let pnlHtml = `<span class="text-slate-500">--</span>`;
+        let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-800 text-slate-300">Monitorando</span>`;
+
+        if (item.current) {
+          const pnl = (item.current - item.avg) * item.qty;
+          const pnlPct = ((item.current - item.avg) / item.avg) * 100;
+          const isPos = pnl >= 0;
+          pnlHtml = `<span class="font-bold ${isPos ? 'text-emerald-400' : 'text-rose-400'}">${isPos ? '+' : ''}R$ ${pnl.toFixed(2)} (${pnlPct.toFixed(1)}%)</span>`;
+
+          if (item.current >= item.target) {
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">🚀 ALVO ATINGIDO</span>`;
+          } else if (item.current <= item.stop) {
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40">⚠️ STOP / QUEDA</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-900/50 transition">
+            <td class="py-3 px-3 font-bold text-white cursor-pointer hover:text-sky-400" onclick="quickTicker('${item.ticker}')">${item.ticker}</td>
+            <td class="py-3 px-3 text-slate-300">${item.qty}</td>
+            <td class="py-3 px-3 text-slate-300">R$ ${item.avg.toFixed(2)}</td>
+            <td class="py-3 px-3 font-bold text-white">${curText}</td>
+            <td class="py-3 px-3">${pnlHtml}</td>
+            <td class="py-3 px-3 text-emerald-400">R$ ${item.target.toFixed(2)}</td>
+            <td class="py-3 px-3 text-rose-400">R$ ${item.stop.toFixed(2)}</td>
+            <td class="py-3 px-3">${statusBadge}</td>
+            <td class="py-3 px-3 text-right">
+              <button onclick="removeWatchlistItem(${idx})" class="text-slate-500 hover:text-rose-400 text-xs font-semibold">Remover</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function playAlertBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch {}
+    }
+
+    function triggerAlert(title, msg) {
+      const banner = document.getElementById("alertBanner");
+      document.getElementById("alertBannerTitle").textContent = title;
+      document.getElementById("alertBannerMsg").textContent = msg;
+      banner.classList.remove("hidden");
+      playAlertBeep();
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body: msg });
+      }
+    }
+
+    function requestPushPermission() {
+      if (!("Notification" in window)) {
+        alert("Seu navegador não suporta notificações push nativas.");
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === "granted") {
+          triggerAlert("Notificações Ativadas!", "A OlivIA avisará você sempre que um ativo bater no alvo ou no stop.");
+        }
+      });
+    }
+
+    async function syncAllQuotes(manual = false) {
+      const workerUrl = getWorkerUrl();
+      const list = getWatchlist();
+      const tickersSet = new Set([selectedTicker, ...list.map(i => i.ticker)]);
+      const tickers = Array.from(tickersSet).filter(Boolean);
+
+      if (!workerUrl || !tickers.length) return;
+
+      try {
+        const res = await fetch(`${workerUrl}/quote?ticker=${encodeURIComponent(tickers.join(","))}`);
+        const data = await res.json();
+        const results = data.results || [];
+
+        const quoteMap = {};
+        results.forEach(q => {
+          if (q && q.symbol) quoteMap[q.symbol.toUpperCase()] = q;
+        });
+
+        // Atualiza métricas do ativo selecionado
+        const activeQ = quoteMap[selectedTicker];
+        if (activeQ) {
+          currentActiveQuote = activeQ;
+          const price = Number(activeQ.regularMarketPrice || 0);
+          const chg = Number(activeQ.regularMarketChangePercent || 0);
+          const high = Number(activeQ.regularMarketDayHigh || price);
+          const low = Number(activeQ.regularMarketDayLow || price);
+
+          document.getElementById("metricPrice").textContent = `R$ ${price.toFixed(2)}`;
+          const chgEl = document.getElementById("metricChange");
+          chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
+          chgEl.className = `text-lg font-extrabold mt-1 block ${chg >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+          document.getElementById("metricHigh").textContent = `R$ ${high.toFixed(2)}`;
+          document.getElementById("metricLow").textContent = `R$ ${low.toFixed(2)}`;
+        }
+
+        // Atualiza carteira e verifica alertas
+        let updated = false;
+        list.forEach(item => {
+          const q = quoteMap[item.ticker];
+          if (q && q.regularMarketPrice) {
+            item.current = Number(q.regularMarketPrice);
+            item.change = Number(q.regularMarketChangePercent || 0);
+            updated = true;
+
+            if (item.current >= item.target && item.alerted !== "target") {
+              item.alerted = "target";
+              triggerAlert(`🚀 Alvo de Alta: ${item.ticker}`, `${item.ticker} atingiu R$ ${item.current.toFixed(2)} (acima do seu alvo de R$ ${item.target.toFixed(2)}).`);
+            } else if (item.current <= item.stop && item.alerted !== "stop") {
+              item.alerted = "stop";
+              triggerAlert(`⚠️ Alerta de Queda: ${item.ticker}`, `${item.ticker} caiu para R$ ${item.current.toFixed(2)} (abaixo do seu stop de R$ ${item.stop.toFixed(2)}).`);
+            }
+          }
+        });
+
+        if (updated) saveWatchlist(list);
+        renderWatchlist();
+
+        const now = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        document.getElementById("metricUpdated").textContent = `Atualizado às ${now}`;
+      } catch (err) {
+        if (manual) {
+          document.getElementById("metricUpdated").textContent = "Falha ao consultar cotação";
+        }
+      }
+    }
+
+    function simulateMarketTick() {
+      const list = getWatchlist();
+      if (!list.length) return;
+      const first = list[0];
+      const hitTarget = Math.random() > 0.45;
+      first.current = hitTarget ? Number((first.target + 0.12).toFixed(2)) : Number((first.stop - 0.10).toFixed(2));
+      saveWatchlist(list);
+      renderWatchlist();
+
+      if (hitTarget) {
+        triggerAlert(`🚀 Simulação Gain: ${first.ticker}`, `${first.ticker} atingiu R$ ${first.current.toFixed(2)}, superando o alvo de R$ ${first.target.toFixed(2)}!`);
+      } else {
+        triggerAlert(`⚠️ Simulação Stop: ${first.ticker}`, `${first.ticker} recuou para R$ ${first.current.toFixed(2)}, rompendo o alerta de R$ ${first.stop.toFixed(2)}.`);
+      }
+    }
+
+    // =========================================================
+    // 6. CHAT COM A OLIVIA VIA CLOUDFLARE WORKER (GEMINI)
+    // =========================================================
+    function clearChat(mode) {
+      const box = document.getElementById(mode === "invest" ? "investChatBox" : "tradeChatBox");
+      box.innerHTML = "";
+    }
+
+    function quickPrompt(mode, text) {
+      const input = document.getElementById(mode === "invest" ? "investInput" : "tradeInput");
+      input.value = text;
+      handleChatSubmit(new Event("submit"), mode);
+    }
+
+    function appendMessage(mode, sender, text, isUser = false) {
+      const box = document.getElementById(mode === "invest" ? "investChatBox" : "tradeChatBox");
+      const div = document.createElement("div");
+      div.className = isUser
+        ? "bg-emerald-500/15 border border-emerald-500/30 rounded-2xl p-3.5 text-slate-100 ml-auto max-w-[85%]"
+        : "bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-slate-200 max-w-[92%] whitespace-pre-line";
+
+      div.innerHTML = `<span class="text-[11px] font-bold ${isUser ? 'text-emerald-400' : 'text-sky-400'} block mb-1">${sender}</span>${escapeHtml(text)}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function handleChatSubmit(e, mode) {
+      e.preventDefault();
+      const input = document.getElementById(mode === "invest" ? "investInput" : "tradeInput");
+      const question = input.value.trim();
+      if (!question) return;
+
+      input.value = "";
+      appendMessage(mode, "Você", question, true);
+      const loadingBubble = appendMessage(mode, "OlivIA", "Analisando dados de mercado...", false);
+
+      let contextPrefix = "";
+      if (mode === "invest") {
+        const goal = document.getElementById("invGoal").value;
+        const horizon = document.getElementById("invHorizon").value;
+        const risk = document.getElementById("invRisk").value;
+        const monthly = document.getElementById("invMonthly").value;
+        contextPrefix = `Você é a OlivIA, assistente financeira de alto nível no Brasil. O usuário tem objetivo "${goal}", horizonte "${horizon}", perfil "${risk}" e aporte mensal de R$ ${monthly}. Responda de forma objetiva, clara, educativa e em português do Brasil, sempre destacando riscos e sem dar recomendação oficial de compra/venda.\n\nPergunta do usuário: `;
+      } else {
+        const list = getWatchlist();
+        const item = list.find(i => i.ticker === selectedTicker);
+        const priceInfo = currentActiveQuote
+          ? `Preço atual: R$ ${currentActiveQuote.regularMarketPrice}, Variação dia: ${currentActiveQuote.regularMarketChangePercent}%, Máxima dia: R$ ${currentActiveQuote.regularMarketDayHigh}, Mínima dia: R$ ${currentActiveQuote.regularMarketDayLow}`
+          : "Cotação em tempo real ainda não carregada no feed (use o contexto geral do ativo).";
+        const posInfo = item
+          ? `Posição do usuário na carteira: ${item.qty} ações com Preço Médio de R$ ${item.avg}, Alvo de Alta R$ ${item.target} e Stop R$ ${item.stop}.`
+          : "Usuário ainda não cadastrou posição deste ativo na carteira.";
+
+        contextPrefix = `Você é a OlivIA Mesa, analista técnica de ações da B3. Ativo selecionado no gráfico: ${selectedTicker} (tempo gráfico ${selectedTimeframe}). ${priceInfo}. ${posInfo} Analise cenários probabilísticos de suporte, resistência, relação risco/retorno e gestão de posição em português do Brasil, de forma direta e educativa.\n\nPergunta do trader: `;
+      }
+
+      try {
+        const res = await fetch(getWorkerUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: contextPrefix + question }] }]
+          })
+        });
+
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text
+          || data?.error?.message
+          || "Não foi possível obter resposta do Worker agora. Verifique se a GEMINI_API_KEY está salva nos segredos da Cloudflare.";
+
+        loadingBubble.innerHTML = `<span class="text-[11px] font-bold text-sky-400 block mb-1">OlivIA</span>${escapeHtml(reply)}`;
+      } catch (err) {
+        loadingBubble.innerHTML = `<span class="text-[11px] font-bold text-rose-400 block mb-1">Erro de Conexão</span>Não consegui conectar ao Worker (${getWorkerUrl()}). Verifique sua internet ou se o site está rodando no GitHub Pages (https://lncloudbit.github.io).`;
+      }
+    }
+
+    // =========================================================
+    // 7. INICIALIZAÇÃO
+    // =========================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      updateWorkerBadge();
+      generateAllocation();
+      renderWatchlist();
+      setInterval(() => {
+        if (currentTab === "trade") syncAllQuotes(false);
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
